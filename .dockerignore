@@ -1,0 +1,6 @@
+.git
+.github
+encore/node_modules
+encore/dist
+encore/build
+*.log
