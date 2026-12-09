@@ -2,7 +2,7 @@ import { call, put, takeLatest } from 'redux-saga/effects';
 import { CONCERT_ACTIONS } from './concerts.constants';
 import { concertsApi } from '../../services/concerts/concerts.api';
 import { getConcertErrorMessage } from '../../services/concerts/concerts.errors';
-import { mapConcert, mapConcertCollection, mapLocationWeather } from '../../services/concerts/concerts.mappers';
+import { mapConcert, mapConcertCollection, mapLocationWeather, MOOD_THEMES } from '../../services/concerts/concerts.mappers';
 
 function* loadConcertsWorker(action) {
   try {
@@ -44,6 +44,16 @@ function* createConcertWorker(action) {
   }
 }
 
+function* updateConcertWorker(action) {
+  try {
+    const { concertId, concert } = action.payload;
+    const response = yield call(concertsApi.updateConcert, concertId, concert);
+    yield put({ type: CONCERT_ACTIONS.UPDATE_SUCCESS, payload: mapConcert(response) });
+  } catch (error) {
+    yield put({ type: CONCERT_ACTIONS.UPDATE_FAILURE, payload: getConcertErrorMessage(error) });
+  }
+}
+
 function* createCommentWorker(action) {
   try {
     const { concertId, comment } = action.payload;
@@ -73,6 +83,7 @@ function* loadReservationsWorker() {
     const items = Array.isArray(response) ? response : response?.items ?? response?.reservations ?? response?.data ?? [];
     const reservations = Array.isArray(items) ? items.map((reservation) => {
       const concert = reservation.concert ?? reservation.show ?? reservation;
+      const mood = concert.mood || 'Happy';
       return {
         ...reservation,
         concertId: String(reservation.concert_id ?? concert.id ?? ''),
@@ -82,10 +93,17 @@ function* loadReservationsWorker() {
         venue: concert.venue,
         location: concert.location ?? [concert.venue, concert.city, concert.state].filter(Boolean).join(', '),
         genre: concert.genre ?? concert.category ?? 'Live music',
+        mood,
+        moodTheme: MOOD_THEMES[mood] || MOOD_THEMES.Happy,
         imageUrl: concert.image_url ?? concert.imageUrl ?? '',
         seats: reservation.seats ?? reservation.quantity ?? 0,
         capacity: concert.capacity ?? reservation.capacity ?? null,
         reservedCount: concert.reserved_count ?? concert.reservedCount ?? reservation.reserved_count ?? null,
+        averageRating: reservation.average_rating ?? concert.average_rating ?? null,
+        ratingCount: Number.isFinite(reservation.rating_count)
+          ? reservation.rating_count
+          : (Number.isFinite(concert.rating_count) ? concert.rating_count : 0),
+        userRating: reservation.user_rating ?? null,
         cancelled: Boolean(concert.cancelled ?? reservation.cancelled),
       };
     }) : [];
@@ -132,14 +150,37 @@ function* loadLocationWeatherWorker(action) {
   }
 }
 
+function* rateConcertWorker(action) {
+  try {
+    const { concertId, rating } = action.payload;
+    const response = yield call(concertsApi.rateConcert, concertId, rating);
+    yield put({
+      type: CONCERT_ACTIONS.RATE_SUCCESS,
+      payload: {
+        concertId: String(response.concert_id ?? concertId),
+        averageRating: response.average_rating ?? null,
+        ratingCount: response.rating_count ?? 0,
+        userRating: response.user_rating ?? rating,
+      },
+    });
+  } catch (error) {
+    yield put({
+      type: CONCERT_ACTIONS.RATE_FAILURE,
+      payload: getConcertErrorMessage(error),
+    });
+  }
+}
+
 export default function* concertsSaga() {
   yield takeLatest(CONCERT_ACTIONS.LOAD, loadConcertsWorker);
   yield takeLatest(CONCERT_ACTIONS.LOAD_ONE, loadConcertWorker);
   yield takeLatest(CONCERT_ACTIONS.RESERVE, reserveConcertWorker);
   yield takeLatest(CONCERT_ACTIONS.CREATE, createConcertWorker);
+  yield takeLatest(CONCERT_ACTIONS.UPDATE, updateConcertWorker);
   yield takeLatest(CONCERT_ACTIONS.COMMENT, createCommentWorker);
   yield takeLatest(CONCERT_ACTIONS.LOAD_COMMENTS, loadCommentsWorker);
   yield takeLatest(CONCERT_ACTIONS.LOAD_RESERVATIONS, loadReservationsWorker);
   yield takeLatest(CONCERT_ACTIONS.LOAD_ATTENDEES, loadAttendeesWorker);
   yield takeLatest(CONCERT_ACTIONS.LOAD_LOCATION_WEATHER, loadLocationWeatherWorker);
+  yield takeLatest(CONCERT_ACTIONS.RATE, rateConcertWorker);
 }

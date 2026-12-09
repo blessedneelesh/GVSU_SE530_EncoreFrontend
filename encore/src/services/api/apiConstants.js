@@ -8,4 +8,5 @@ export const API_ENDPOINTS = {
   comments: (concertId) => `${encodeURIComponent(concertId)}/comments`,
   attendees: (concertId) => `${encodeURIComponent(concertId)}/attendees`,
   locationWeather: (concertId) => `${encodeURIComponent(concertId)}/location-weather`,
+  rating: (concertId) => `${encodeURIComponent(concertId)}/rating`,
 };

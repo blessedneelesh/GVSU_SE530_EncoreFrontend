@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useConcerts } from '../../hooks/useConcerts';
 import { useAppSelector } from '../../redux/hooks';
 import { apiClient } from '../../services/api/apiClient';
+import { RatingModal, StarDisplay } from '../../components/StarRating';
 
 export default function EventDetailsPage() {
   const { eventId } = useParams();
@@ -26,11 +27,16 @@ export default function EventDetailsPage() {
     locationWeather,
     locationWeatherStatus,
     locationWeatherError,
+    ratingStatus,
+    ratingError,
+    rate,
+    resetRate,
   } = useConcerts(eventId);
 
   const [imageFailed, setImageFailed] = useState(false);
   const [activeTab, setActiveTab] = useState('about');
   const [isReservationOpen, setIsReservationOpen] = useState(false);
+  const [isRatingOpen, setIsRatingOpen] = useState(false);
   const [seatCount, setSeatCount] = useState(1);
   const [commentText, setCommentText] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
@@ -59,13 +65,28 @@ export default function EventDetailsPage() {
 
   const isOwner = authUser && String(concert.ownerId) === String(authUser.id);
   const remainingSpots = concert.capacity === null ? null : Math.max(concert.capacity - concert.reservedCount, 0);
+  const maxPerUser = Math.max(1, Number(concert.maxSeatsPerUser ?? concert.max_seats_per_user ?? 4));
+  const maxSelectableSeats = remainingSpots === null
+    ? maxPerUser
+    : Math.max(1, Math.min(remainingSpots, maxPerUser));
+  const clampedSeatCount = Math.min(seatCount, maxSelectableSeats);
   const availability = concert.capacity === null
     ? 'Capacity information unavailable'
     : `${concert.reservedCount} of ${concert.capacity} spots reserved`;
   const comments = Array.isArray(concert.comments) ? concert.comments : [];
   const commentCount = comments.length;
   const hasCommentText = commentText.trim().length > 0;
-  const moodTheme = concert.moodTheme || { label: concert.mood || 'Happy', color: '#facc15', bg: 'rgba(250, 204, 21, 0.14)', border: '#eab308' };
+  const hasReserved = Boolean(
+    reservationStatus === 'success'
+    || (authUser && attendees.some((attendee) => String(attendee.id ?? attendee.user_id) === String(authUser.id)))
+  );
+  const moodTheme = concert.moodTheme || {
+    label: concert.mood || 'Happy',
+    color: '#facc15',
+    bg: 'rgba(250, 204, 21, 0.14)',
+    border: '#eab308',
+    tint: 'rgba(250, 204, 21, 0.30)',
+  };
 
   async function handleCancelShow() {
     if (concert.cancelled) return;
@@ -83,7 +104,7 @@ export default function EventDetailsPage() {
 
   function handleReserveSeats(event) {
     event.preventDefault();
-    reserve({ seats: seatCount });
+    reserve({ seats: clampedSeatCount });
   }
 
   function handlePostComment(event) {
@@ -98,14 +119,19 @@ export default function EventDetailsPage() {
     <article className="event-details">
       <Link className="back-link" to="/discover">← Back to discover</Link>
       <section className="event-hero" aria-labelledby="concert-title">
-        <div className="event-hero-art" style={{ borderColor: moodTheme.border }}>
-          {concert.imageUrl && !imageFailed
-            ? <img className="event-art-image" src={concert.imageUrl} alt="" onError={() => setImageFailed(true)} />
-            : <div className="event-art" aria-hidden="true" />}
+        <div className="event-hero-art mood-image-container" style={{ borderColor: moodTheme.border }}>
+          {concert.imageUrl && !imageFailed ? (
+            <>
+              <img className="event-art-image" src={concert.imageUrl} alt="" onError={() => setImageFailed(true)} />
+              <span className="mood-image-tint" style={{ backgroundColor: moodTheme.tint }} aria-hidden="true" />
+            </>
+          ) : (
+            <div className="event-art" aria-hidden="true" />
+          )}
           <span className="event-genre">{concert.genre}</span>
         </div>
         <div className="event-hero-copy">
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '8px' }}>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '8px' }}>
             {concert.cancelled && <p className="status-badge" style={{ margin: 0 }}>Cancelled</p>}
             <span
               style={{
@@ -123,6 +149,7 @@ export default function EventDetailsPage() {
             >
               Mood: {moodTheme.label}
             </span>
+            <StarDisplay rating={concert.averageRating} count={concert.ratingCount} size={16} />
           </div>
           <p className="eyebrow">Live at Encore</p>
           <h1 id="concert-title">{concert.title}</h1>
@@ -188,6 +215,13 @@ export default function EventDetailsPage() {
         <div className="event-actions">
           {isOwner ? (
             <>
+              <Link
+                className="accent-button"
+                to={`/events/${concert.id}/edit`}
+                style={{ cursor: 'pointer' }}
+              >
+                Edit show
+              </Link>
               {concert.cancelled ? (
                 <button
                   className="accent-button"
@@ -226,6 +260,16 @@ export default function EventDetailsPage() {
               >
                 {concert.cancelled ? 'Reservations closed' : remainingSpots === 0 ? 'Sold out' : 'Reserve a spot'}
               </button>
+              {hasReserved && (
+                <button
+                  className="outline-button"
+                  type="button"
+                  onClick={() => { resetRate(); setIsRatingOpen(true); }}
+                  style={{ cursor: 'pointer', borderColor: '#ffad00', color: '#ffad00' }}
+                >
+                  Rate this event
+                </button>
+              )}
               <Link className="outline-button" to="/reservations" style={{ cursor: 'pointer' }}>View my reservations</Link>
             </>
           )}
@@ -241,7 +285,21 @@ export default function EventDetailsPage() {
                 <p className="eyebrow">You’re on the list</p>
                 <h2 id="reservation-title">Reservation confirmed.</h2>
                 <p className="muted">Your spot for {concert.title} is reserved. We’ll see you there.</p>
-                <button className="accent-button" type="button" onClick={() => setIsReservationOpen(false)} style={{ cursor: 'pointer' }}>Done</button>
+                <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap', marginTop: '20px' }}>
+                  <button
+                    className="outline-button"
+                    type="button"
+                    onClick={() => {
+                      setIsReservationOpen(false);
+                      resetRate();
+                      setIsRatingOpen(true);
+                    }}
+                    style={{ cursor: 'pointer', borderColor: '#ffad00', color: '#ffad00' }}
+                  >
+                    Rate this event
+                  </button>
+                  <button className="accent-button" type="button" onClick={() => setIsReservationOpen(false)} style={{ cursor: 'pointer', marginTop: 0 }}>Done</button>
+                </div>
               </div>
             ) : (
               <>
@@ -261,27 +319,39 @@ export default function EventDetailsPage() {
                 <form className="reservation-form" onSubmit={handleReserveSeats} autoComplete="off">
                   <fieldset className="seat-selection">
                     <legend>How many seats?</legend>
-                    <div className="seat-options">
-                      {[1, 2, 3, 4].map((count) => (
-                        <button
-                          className={`seat-option${seatCount === count ? ' selected' : ''}`}
-                          key={count}
-                          type="button"
-                          disabled={remainingSpots !== null && count > Math.min(remainingSpots, 4)}
-                          aria-pressed={seatCount === count}
-                          onClick={() => setSeatCount(count)}
-                          style={{ cursor: remainingSpots !== null && count > Math.min(remainingSpots, 4) ? 'not-allowed' : 'pointer' }}
-                        >
-                          {count}
-                        </button>
-                      ))}
+                    <div className="seat-slider-container">
+                      <div className="seat-slider-header">
+                        <label htmlFor="seat-count-slider" className="muted">Select tickets</label>
+                        <strong className="seat-slider-value">
+                          {clampedSeatCount} {clampedSeatCount === 1 ? 'seat' : 'seats'}
+                        </strong>
+                      </div>
+                      <input
+                        id="seat-count-slider"
+                        className="seat-slider"
+                        type="range"
+                        min={1}
+                        max={maxSelectableSeats}
+                        step={1}
+                        value={clampedSeatCount}
+                        disabled={maxSelectableSeats <= 1 || reservationStatus === 'loading'}
+                        onChange={(event) => setSeatCount(Number(event.target.value))}
+                      />
+                      <div className="seat-slider-bounds">
+                        <span>1</span>
+                        <span>{maxSelectableSeats}</span>
+                      </div>
                     </div>
-                    <p className="seat-availability">{remainingSpots === null ? 'Availability information unavailable' : `${remainingSpots} seats available · max 4 per reservation`}</p>
+                    <p className="seat-availability">
+                      {remainingSpots === null
+                        ? `Max ${maxPerUser} per user`
+                        : `${remainingSpots} ${remainingSpots === 1 ? 'seat' : 'seats'} available · max ${maxPerUser} per user`}
+                    </p>
                   </fieldset>
                   <div className="reservation-actions">
                     <button className="outline-button" type="button" disabled={reservationStatus === 'loading'} onClick={() => setIsReservationOpen(false)} style={{ cursor: 'pointer' }}>Cancel</button>
                     <button className="accent-button" type="submit" disabled={reservationStatus === 'loading'} style={{ cursor: 'pointer' }}>
-                      {reservationStatus === 'loading' ? 'Reserving...' : `Confirm ${seatCount} seat${seatCount === 1 ? '' : 's'}`}
+                      {reservationStatus === 'loading' ? 'Reserving...' : `Confirm ${clampedSeatCount} seat${clampedSeatCount === 1 ? '' : 's'}`}
                     </button>
                   </div>
                 </form>
@@ -289,6 +359,19 @@ export default function EventDetailsPage() {
             )}
           </section>
         </div>
+      )}
+
+      {isRatingOpen && (
+        <RatingModal
+          title={concert.title}
+          averageRating={concert.averageRating}
+          ratingCount={concert.ratingCount}
+          initialRating={concert.userRating}
+          status={ratingStatus}
+          error={ratingError}
+          onSubmit={(score) => rate(concert.id, score)}
+          onClose={() => { resetRate(); setIsRatingOpen(false); }}
+        />
       )}
 
       <section className="event-information" aria-label="Concert information">

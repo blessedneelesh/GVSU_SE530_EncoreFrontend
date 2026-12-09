@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useConcerts } from '../../hooks/useConcerts';
+import { StarDisplay } from '../../components/StarRating';
 
 export default function DiscoverPage() {
   const [query, setQuery] = useState('');
   const [selectedMood, setSelectedMood] = useState('All');
+  const [hideCancelled, setHideCancelled] = useState(false);
   const { concerts, genre, listStatus, listError, setGenre, setSearch, retry } = useConcerts();
   
   const concertTypes = useMemo(() => ['All', ...new Set(concerts.map((concert) => concert.genre).filter(Boolean))], [concerts]);
@@ -19,12 +21,13 @@ export default function DiscoverPage() {
     return concerts.filter((concert) => {
       const matchesGenre = genre === 'All' || concert.genre === genre;
       const matchesMood = selectedMood === 'All' || concert.mood === selectedMood;
+      const matchesCancelled = !hideCancelled || !concert.cancelled;
       const matchesSearch =
         !query.trim() ||
         `${concert.title} ${concert.genre} ${concert.location}`.toLowerCase().includes(query.trim().toLowerCase());
-      return matchesGenre && matchesMood && matchesSearch;
+      return matchesGenre && matchesMood && matchesCancelled && matchesSearch;
     });
-  }, [concerts, genre, selectedMood, query]);
+  }, [concerts, genre, selectedMood, hideCancelled, query]);
 
   return (
     <div className="encore-page">
@@ -58,6 +61,14 @@ export default function DiscoverPage() {
             </button>
           ))}
         </div>
+        <label className="cancelled-filter-toggle">
+          <input
+            type="checkbox"
+            checked={hideCancelled}
+            onChange={(event) => setHideCancelled(event.target.checked)}
+          />
+          <span>Filter out cancelled shows</span>
+        </label>
       </div>
 
       {(listStatus === 'idle' || listStatus === 'loading') && (
@@ -90,7 +101,7 @@ export default function DiscoverPage() {
             </div>
             {filtered.length === 0 ? (
               <div className="state-panel" style={{ padding: '24px 0' }}>
-                <p>No concerts match the selected genre and mood.</p>
+                <p>No concerts match the selected filters.</p>
               </div>
             ) : (
               <div className="event-grid">
@@ -131,6 +142,11 @@ export default function DiscoverPage() {
                           {concert.date} · {concert.location}
                         </p>
                         <h2>{concert.title}</h2>
+                        {concert.ratingCount > 0 && (
+                          <div style={{ margin: '6px 0 8px' }}>
+                            <StarDisplay rating={concert.averageRating} count={concert.ratingCount} size={14} showEmptyText={false} />
+                          </div>
+                        )}
                         <p className="muted">
                           {concert.genre} · {concert.reservedCount}
                           {concert.capacity ? `/${concert.capacity} reserved` : ' reserved'}
@@ -201,7 +217,13 @@ export default function DiscoverPage() {
 }
 
 function EventArtwork({ concert }) {
-  return concert.imageUrl
-    ? <img className="event-art event-art-image" src={concert.imageUrl} alt="" />
-    : <div className="event-art" aria-hidden="true" />;
+  const tint = concert.moodTheme?.tint || 'rgba(250, 204, 21, 0.30)';
+  return concert.imageUrl ? (
+    <div className="mood-image-container">
+      <img className="event-art event-art-image" src={concert.imageUrl} alt="" />
+      <span className="mood-image-tint" style={{ backgroundColor: tint }} aria-hidden="true" />
+    </div>
+  ) : (
+    <div className="event-art" aria-hidden="true" />
+  );
 }

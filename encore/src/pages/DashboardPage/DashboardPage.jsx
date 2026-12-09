@@ -21,5 +21,18 @@ export default function DashboardPage() {
 }
 
 function EventPreview({ event }) {
-  return <article className="event-card">{event.imageUrl ? <img className="event-art event-art-image" src={event.imageUrl} alt="" /> : <div className="event-art" aria-hidden="true" />}<div className="event-card-body">{event.cancelled && <p className="status-badge">Cancelled</p>}<p className="event-meta">{event.date} · {event.location}</p><h2>{event.title}</h2><p className="muted">{event.genre} · {event.reservedCount}{event.capacity ? `/${event.capacity} reserved` : ' reserved'}</p><Link className="outline-button" to={`/events/${event.id}`}>View concert</Link></div></article>;
+  const tint = event.moodTheme?.tint || 'rgba(250, 204, 21, 0.30)';
+  return (
+    <article className="event-card">
+      {event.imageUrl ? (
+        <div className="mood-image-container">
+          <img className="event-art event-art-image" src={event.imageUrl} alt="" />
+          <span className="mood-image-tint" style={{ backgroundColor: tint }} aria-hidden="true" />
+        </div>
+      ) : (
+        <div className="event-art" aria-hidden="true" />
+      )}
+      <div className="event-card-body">{event.cancelled && <p className="status-badge">Cancelled</p>}<p className="event-meta">{event.date} · {event.location}</p><h2>{event.title}</h2><p className="muted">{event.genre} · {event.reservedCount}{event.capacity ? `/${event.capacity} reserved` : ' reserved'}</p><Link className="outline-button" to={`/events/${event.id}`}>View concert</Link></div>
+    </article>
+  );
 }

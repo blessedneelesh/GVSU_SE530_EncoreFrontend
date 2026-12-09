@@ -37,8 +37,19 @@ export default function OrganizerPage() {
               const availability = getAvailability(concert);
               return (
                 <article className="reservation-row show-row" key={concert.id}>
-                  <div className="reservation-row-media">
-                    {concert.imageUrl ? <img src={concert.imageUrl} alt="" /> : <div className="event-art" aria-hidden="true" />}
+                  <div className="reservation-row-media mood-image-container">
+                    {concert.imageUrl ? (
+                      <>
+                        <img src={concert.imageUrl} alt="" />
+                        <span
+                          className="mood-image-tint"
+                          style={{ backgroundColor: concert.moodTheme?.tint || 'rgba(250, 204, 21, 0.30)' }}
+                          aria-hidden="true"
+                        />
+                      </>
+                    ) : (
+                      <div className="event-art" aria-hidden="true" />
+                    )}
                   </div>
                   <div className="reservation-row-content">
                     <div className="reservation-row-heading">
@@ -61,7 +72,10 @@ export default function OrganizerPage() {
                           <span style={{ width: `${availability.percentage}%` }} />
                         </div>
                       </div>
-                      <Link className="outline-button" to={`/events/${concert.id}`}>Manage show</Link>
+                      <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                        <Link className="outline-button" to={`/events/${concert.id}/edit`}>Edit show</Link>
+                        <Link className="outline-button" to={`/events/${concert.id}`}>Manage show</Link>
+                      </div>
                     </div>
                   </div>
                 </article>
