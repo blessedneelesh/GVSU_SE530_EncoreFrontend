@@ -11,5 +11,6 @@ export const concertsApi = {
   createComment: (concertId, text) => apiClient.post(API_ENDPOINTS.comments(concertId), { text }).then(({ data }) => data),
   getConcertAttendees: (concertId) => apiClient.get(API_ENDPOINTS.attendees(concertId)).then(({ data }) => data),
   getConcertLocationWeather: (concertId) => apiClient.get(API_ENDPOINTS.locationWeather(concertId)).then(({ data }) => data),
+  rateConcert: (concertId, rating) => apiClient.put(API_ENDPOINTS.rating(concertId), { rating }).then(({ data }) => data),
   getMyReservations: () => apiClient.get('../users/me/reservations').then(({ data }) => data),
 };

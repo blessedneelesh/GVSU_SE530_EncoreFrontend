@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useConcerts } from '../../hooks/useConcerts';
 import { useAppSelector } from '../../redux/hooks';
 import { apiClient } from '../../services/api/apiClient';
+import { RatingModal, StarDisplay } from '../../components/StarRating';
 
 export default function EventDetailsPage() {
   const { eventId } = useParams();
@@ -26,11 +27,16 @@ export default function EventDetailsPage() {
     locationWeather,
     locationWeatherStatus,
     locationWeatherError,
+    ratingStatus,
+    ratingError,
+    rate,
+    resetRate,
   } = useConcerts(eventId);
 
   const [imageFailed, setImageFailed] = useState(false);
   const [activeTab, setActiveTab] = useState('about');
   const [isReservationOpen, setIsReservationOpen] = useState(false);
+  const [isRatingOpen, setIsRatingOpen] = useState(false);
   const [seatCount, setSeatCount] = useState(1);
   const [commentText, setCommentText] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
@@ -70,7 +76,17 @@ export default function EventDetailsPage() {
   const comments = Array.isArray(concert.comments) ? concert.comments : [];
   const commentCount = comments.length;
   const hasCommentText = commentText.trim().length > 0;
-  const moodTheme = concert.moodTheme || { label: concert.mood || 'Happy', color: '#facc15', bg: 'rgba(250, 204, 21, 0.14)', border: '#eab308' };
+  const hasReserved = Boolean(
+    reservationStatus === 'success'
+    || (authUser && attendees.some((attendee) => String(attendee.id ?? attendee.user_id) === String(authUser.id)))
+  );
+  const moodTheme = concert.moodTheme || {
+    label: concert.mood || 'Happy',
+    color: '#facc15',
+    bg: 'rgba(250, 204, 21, 0.14)',
+    border: '#eab308',
+    tint: 'rgba(250, 204, 21, 0.30)',
+  };
 
   async function handleCancelShow() {
     if (concert.cancelled) return;
@@ -103,14 +119,19 @@ export default function EventDetailsPage() {
     <article className="event-details">
       <Link className="back-link" to="/discover">← Back to discover</Link>
       <section className="event-hero" aria-labelledby="concert-title">
-        <div className="event-hero-art" style={{ borderColor: moodTheme.border }}>
-          {concert.imageUrl && !imageFailed
-            ? <img className="event-art-image" src={concert.imageUrl} alt="" onError={() => setImageFailed(true)} />
-            : <div className="event-art" aria-hidden="true" />}
+        <div className="event-hero-art mood-image-container" style={{ borderColor: moodTheme.border }}>
+          {concert.imageUrl && !imageFailed ? (
+            <>
+              <img className="event-art-image" src={concert.imageUrl} alt="" onError={() => setImageFailed(true)} />
+              <span className="mood-image-tint" style={{ backgroundColor: moodTheme.tint }} aria-hidden="true" />
+            </>
+          ) : (
+            <div className="event-art" aria-hidden="true" />
+          )}
           <span className="event-genre">{concert.genre}</span>
         </div>
         <div className="event-hero-copy">
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '8px' }}>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '8px' }}>
             {concert.cancelled && <p className="status-badge" style={{ margin: 0 }}>Cancelled</p>}
             <span
               style={{
@@ -128,6 +149,7 @@ export default function EventDetailsPage() {
             >
               Mood: {moodTheme.label}
             </span>
+            <StarDisplay rating={concert.averageRating} count={concert.ratingCount} size={16} />
           </div>
           <p className="eyebrow">Live at Encore</p>
           <h1 id="concert-title">{concert.title}</h1>
@@ -238,6 +260,16 @@ export default function EventDetailsPage() {
               >
                 {concert.cancelled ? 'Reservations closed' : remainingSpots === 0 ? 'Sold out' : 'Reserve a spot'}
               </button>
+              {hasReserved && (
+                <button
+                  className="outline-button"
+                  type="button"
+                  onClick={() => { resetRate(); setIsRatingOpen(true); }}
+                  style={{ cursor: 'pointer', borderColor: '#ffad00', color: '#ffad00' }}
+                >
+                  Rate this event
+                </button>
+              )}
               <Link className="outline-button" to="/reservations" style={{ cursor: 'pointer' }}>View my reservations</Link>
             </>
           )}
@@ -253,7 +285,21 @@ export default function EventDetailsPage() {
                 <p className="eyebrow">You’re on the list</p>
                 <h2 id="reservation-title">Reservation confirmed.</h2>
                 <p className="muted">Your spot for {concert.title} is reserved. We’ll see you there.</p>
-                <button className="accent-button" type="button" onClick={() => setIsReservationOpen(false)} style={{ cursor: 'pointer' }}>Done</button>
+                <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap', marginTop: '20px' }}>
+                  <button
+                    className="outline-button"
+                    type="button"
+                    onClick={() => {
+                      setIsReservationOpen(false);
+                      resetRate();
+                      setIsRatingOpen(true);
+                    }}
+                    style={{ cursor: 'pointer', borderColor: '#ffad00', color: '#ffad00' }}
+                  >
+                    Rate this event
+                  </button>
+                  <button className="accent-button" type="button" onClick={() => setIsReservationOpen(false)} style={{ cursor: 'pointer', marginTop: 0 }}>Done</button>
+                </div>
               </div>
             ) : (
               <>
@@ -313,6 +359,19 @@ export default function EventDetailsPage() {
             )}
           </section>
         </div>
+      )}
+
+      {isRatingOpen && (
+        <RatingModal
+          title={concert.title}
+          averageRating={concert.averageRating}
+          ratingCount={concert.ratingCount}
+          initialRating={concert.userRating}
+          status={ratingStatus}
+          error={ratingError}
+          onSubmit={(score) => rate(concert.id, score)}
+          onClose={() => { resetRate(); setIsRatingOpen(false); }}
+        />
       )}
 
       <section className="event-information" aria-label="Concert information">

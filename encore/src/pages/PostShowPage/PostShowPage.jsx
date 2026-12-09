@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useConcerts } from '../../hooks/useConcerts';
+import { MOOD_THEMES } from '../../services/concerts/concerts.mappers';
 
 const initialForm = {
   title: '', venue: '', city: '', state: '', date: '', time: '',
@@ -231,13 +232,20 @@ export default function PostShowPage() {
             }}
           >
             {form.image_url ? (
-              <img
-                className="cover-preview-img"
-                src={form.image_url}
-                alt="Show cover preview"
-                onLoad={() => setImageError('')}
-                onError={() => setImageError('Could not load image from this URL. Make sure it is a direct image link.')}
-              />
+              <>
+                <img
+                  className="cover-preview-img"
+                  src={form.image_url}
+                  alt="Show cover preview"
+                  onLoad={() => setImageError('')}
+                  onError={() => setImageError('Could not load image from this URL. Make sure it is a direct image link.')}
+                />
+                <span
+                  className="mood-image-tint"
+                  style={{ backgroundColor: (MOOD_THEMES[form.mood] || MOOD_THEMES.Happy).tint }}
+                  aria-hidden="true"
+                />
+              </>
             ) : (
               <div className="cover-preview-placeholder">
                 <span aria-hidden="true">＋</span>

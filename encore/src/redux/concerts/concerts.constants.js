@@ -32,6 +32,10 @@ export const CONCERT_ACTIONS = {
   LOAD_LOCATION_WEATHER: 'concerts/loadLocationWeather',
   LOAD_LOCATION_WEATHER_SUCCESS: 'concerts/loadLocationWeatherSuccess',
   LOAD_LOCATION_WEATHER_FAILURE: 'concerts/loadLocationWeatherFailure',
+  RATE: 'concerts/rate',
+  RATE_SUCCESS: 'concerts/rateSuccess',
+  RATE_FAILURE: 'concerts/rateFailure',
+  RESET_RATE: 'concerts/resetRate',
   SET_SEARCH: 'concerts/setSearch',
   SET_GENRE: 'concerts/setGenre',
 };

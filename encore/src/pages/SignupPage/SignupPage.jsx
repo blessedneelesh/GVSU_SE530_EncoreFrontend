@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../redux/hooks';
 import { register } from '../../redux/auth/auth.actions';
 import { selectAuthError, selectAuthStatus, selectIsAuthenticated } from '../../redux/auth/auth.selectors';
+import { validatePassword } from '../../utils/passwordValidation';
 
 export default function SignupPage() {
   const navigate = useNavigate();
@@ -15,6 +16,9 @@ export default function SignupPage() {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+
+  const passwordCheck = validatePassword(password);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -24,6 +28,11 @@ export default function SignupPage() {
 
   const handleSubmit = (event) => {
     event.preventDefault();
+    if (!passwordCheck.valid) {
+      setPasswordError(passwordCheck.message);
+      return;
+    }
+    setPasswordError('');
     const trimmedName = name.trim();
     const derivedUsername = username.trim() || email.split('@')[0];
     dispatch(
@@ -44,7 +53,7 @@ export default function SignupPage() {
           <h1 id="signup-heading">Join Encore</h1>
           <p>Create an account to discover and reserve unforgettable events.</p>
         </div>
-        <form className="login-form" onSubmit={handleSubmit} autocomplete="off">
+        <form className="login-form" onSubmit={handleSubmit} autoComplete="off">
           <label htmlFor="signup-name">Name</label>
           <input
             id="signup-name"
@@ -81,20 +90,31 @@ export default function SignupPage() {
             id="signup-password"
             type="password"
             className="dark-input"
-            placeholder="Create a password (min 8 characters)"
+            placeholder="Create a strong password"
             minLength={8}
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (passwordError) setPasswordError('');
+            }}
             required
           />
+          <ul className="password-rules" aria-label="Password requirements">
+            {passwordCheck.results.map((rule) => (
+              <li key={rule.key} className={rule.met ? 'met' : ''}>
+                <span aria-hidden="true">{rule.met ? '✓' : '○'}</span>
+                {rule.label}
+              </li>
+            ))}
+          </ul>
 
           <button className="login-submit" type="submit" disabled={authStatus === 'loading'}>
             {authStatus === 'loading' ? 'Creating account...' : 'Create account'}
           </button>
 
-          {authError && (
+          {(passwordError || authError) && (
             <p className="form-error" role="alert">
-              {authError}
+              {passwordError || authError}
             </p>
           )}
         </form>

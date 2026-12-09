@@ -9,8 +9,10 @@ import {
   loadConcertComments,
   loadConcertLocationWeather,
   loadMyReservations,
+  rateConcert,
   reserveConcert,
   resetCreateConcert,
+  resetRateConcert,
   resetReservation,
   resetUpdateConcert,
   setConcertGenre,
@@ -48,6 +50,8 @@ import {
   selectLocationWeather,
   selectLocationWeatherStatus,
   selectLocationWeatherError,
+  selectRatingStatus,
+  selectRatingError,
 } from '../redux/concerts/concerts.selectors';
 
 export function useConcerts(concertId) {
@@ -83,6 +87,8 @@ export function useConcerts(concertId) {
   const locationWeather = useAppSelector(selectLocationWeather);
   const locationWeatherStatus = useAppSelector(selectLocationWeatherStatus);
   const locationWeatherError = useAppSelector(selectLocationWeatherError);
+  const ratingStatus = useAppSelector(selectRatingStatus);
+  const ratingError = useAppSelector(selectRatingError);
 
   useEffect(() => {
     if (concertId) {
@@ -126,6 +132,8 @@ export function useConcerts(concertId) {
     locationWeather,
     locationWeatherStatus,
     locationWeatherError,
+    ratingStatus,
+    ratingError,
     setSearch: (value) => dispatch(setConcertSearch(value)),
     setGenre: (value) => dispatch(setConcertGenre(value)),
     retry: () => {
@@ -144,6 +152,8 @@ export function useConcerts(concertId) {
     resetCreate: useCallback(() => dispatch(resetCreateConcert()), [dispatch]),
     update: (id, concert) => dispatch(updateConcert(id ?? concertId, concert)),
     resetUpdate: useCallback(() => dispatch(resetUpdateConcert()), [dispatch]),
+    rate: useCallback((id, rating) => dispatch(rateConcert(id ?? concertId, rating)), [concertId, dispatch]),
+    resetRate: useCallback(() => dispatch(resetRateConcert()), [dispatch]),
     comment: (value) => dispatch(createComment(concertId, value)),
     loadReservations,
   };

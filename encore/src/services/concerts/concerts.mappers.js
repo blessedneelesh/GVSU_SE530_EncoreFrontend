@@ -4,18 +4,21 @@ export const MOOD_THEMES = {
     color: '#facc15', // Yellow
     bg: 'rgba(250, 204, 21, 0.14)',
     border: '#eab308',
+    tint: 'rgba(250, 204, 21, 0.30)',
   },
   Sad: {
     label: 'Sad',
     color: '#38bdf8', // Blue
     bg: 'rgba(56, 189, 248, 0.14)',
     border: '#2563eb',
+    tint: 'rgba(37, 99, 235, 0.34)',
   },
   Angry: {
     label: 'Angry',
     color: '#f87171', // Red
     bg: 'rgba(248, 113, 113, 0.14)',
     border: '#dc2626',
+    tint: 'rgba(220, 38, 38, 0.34)',
   },
 };
 
@@ -48,6 +51,8 @@ export function mapConcert(concert) {
       ? source.maxSeatsPerUser
       : (Number.isFinite(source.max_seats_per_user) ? source.max_seats_per_user : 4),
     reservedCount: Number.isFinite(source.reservedCount) ? source.reservedCount : (Number.isFinite(source.reserved_count) ? source.reserved_count : 0),
+    averageRating: source.averageRating ?? source.average_rating ?? null,
+    ratingCount: Number.isFinite(source.ratingCount) ? source.ratingCount : (Number.isFinite(source.rating_count) ? source.rating_count : 0),
     cancelled: Boolean(source.cancelled),
     comments: Array.isArray(source.comments) ? source.comments : [],
   };

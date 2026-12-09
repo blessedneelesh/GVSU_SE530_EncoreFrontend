@@ -10,6 +10,7 @@ import {
   updateProfile,
 } from '../../redux/auth/auth.actions';
 import { selectAuth } from '../../redux/auth/auth.selectors';
+import { validatePassword } from '../../utils/passwordValidation';
 
 export default function EditProfilePage() {
   const dispatch = useAppDispatch();
@@ -37,6 +38,8 @@ export default function EditProfilePage() {
   });
   const [localPasswordError, setLocalPasswordError] = useState('');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  const newPasswordCheck = validatePassword(passwordForm.newPassword);
 
   useEffect(() => {
     dispatch(resetProfileUpdate());
@@ -88,6 +91,10 @@ export default function EditProfilePage() {
 
   const handlePasswordSubmit = (event) => {
     event.preventDefault();
+    if (!newPasswordCheck.valid) {
+      setLocalPasswordError(newPasswordCheck.message);
+      return;
+    }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
       setLocalPasswordError('New password and confirmation do not match.');
       return;
@@ -216,7 +223,14 @@ export default function EditProfilePage() {
             maxLength={128}
             required
           />
-          <p className="field-hint">At least 8 characters with an uppercase letter, a lowercase letter, and a number.</p>
+          <ul className="password-rules" aria-label="Password requirements">
+            {newPasswordCheck.results.map((rule) => (
+              <li key={rule.key} className={rule.met ? 'met' : ''}>
+                <span aria-hidden="true">{rule.met ? '✓' : '○'}</span>
+                {rule.label}
+              </li>
+            ))}
+          </ul>
         </div>
         <div className="show-form-field">
           <label htmlFor="confirm-password">Confirm New Password</label>

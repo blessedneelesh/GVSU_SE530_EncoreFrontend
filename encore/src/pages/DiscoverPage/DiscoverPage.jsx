@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useConcerts } from '../../hooks/useConcerts';
+import { StarDisplay } from '../../components/StarRating';
 
 export default function DiscoverPage() {
   const [query, setQuery] = useState('');
@@ -141,6 +142,11 @@ export default function DiscoverPage() {
                           {concert.date} · {concert.location}
                         </p>
                         <h2>{concert.title}</h2>
+                        {concert.ratingCount > 0 && (
+                          <div style={{ margin: '6px 0 8px' }}>
+                            <StarDisplay rating={concert.averageRating} count={concert.ratingCount} size={14} showEmptyText={false} />
+                          </div>
+                        )}
                         <p className="muted">
                           {concert.genre} · {concert.reservedCount}
                           {concert.capacity ? `/${concert.capacity} reserved` : ' reserved'}
@@ -211,7 +217,13 @@ export default function DiscoverPage() {
 }
 
 function EventArtwork({ concert }) {
-  return concert.imageUrl
-    ? <img className="event-art event-art-image" src={concert.imageUrl} alt="" />
-    : <div className="event-art" aria-hidden="true" />;
+  const tint = concert.moodTheme?.tint || 'rgba(250, 204, 21, 0.30)';
+  return concert.imageUrl ? (
+    <div className="mood-image-container">
+      <img className="event-art event-art-image" src={concert.imageUrl} alt="" />
+      <span className="mood-image-tint" style={{ backgroundColor: tint }} aria-hidden="true" />
+    </div>
+  ) : (
+    <div className="event-art" aria-hidden="true" />
+  );
 }

@@ -27,3 +27,8 @@ export const loadConcertLocationWeather = (concertId) => ({
   type: CONCERT_ACTIONS.LOAD_LOCATION_WEATHER,
   payload: concertId,
 });
+export const rateConcert = (concertId, rating) => ({
+  type: CONCERT_ACTIONS.RATE,
+  payload: { concertId, rating },
+});
+export const resetRateConcert = () => ({ type: CONCERT_ACTIONS.RESET_RATE });
