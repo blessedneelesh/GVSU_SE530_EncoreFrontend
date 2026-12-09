@@ -16,6 +16,9 @@ export const selectReservation = createSelector(selectConcertState, (state) => s
 export const selectCreateStatus = createSelector(selectConcertState, (state) => state.createStatus);
 export const selectCreateError = createSelector(selectConcertState, (state) => state.createError);
 export const selectCreatedConcert = createSelector(selectConcertState, (state) => state.createdConcert);
+export const selectUpdateStatus = createSelector(selectConcertState, (state) => state.updateStatus);
+export const selectUpdateError = createSelector(selectConcertState, (state) => state.updateError);
+export const selectUpdatedConcert = createSelector(selectConcertState, (state) => state.updatedConcert);
 export const selectCommentStatus = createSelector(selectConcertState, (state) => state.commentStatus);
 export const selectCommentError = createSelector(selectConcertState, (state) => state.commentError);
 export const selectCommentsStatus = createSelector(selectConcertState, (state) => state.commentsStatus);

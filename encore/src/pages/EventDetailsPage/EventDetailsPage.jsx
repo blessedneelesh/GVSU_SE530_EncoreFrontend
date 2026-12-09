@@ -59,6 +59,11 @@ export default function EventDetailsPage() {
 
   const isOwner = authUser && String(concert.ownerId) === String(authUser.id);
   const remainingSpots = concert.capacity === null ? null : Math.max(concert.capacity - concert.reservedCount, 0);
+  const maxPerUser = Math.max(1, Number(concert.maxSeatsPerUser ?? concert.max_seats_per_user ?? 4));
+  const maxSelectableSeats = remainingSpots === null
+    ? maxPerUser
+    : Math.max(1, Math.min(remainingSpots, maxPerUser));
+  const clampedSeatCount = Math.min(seatCount, maxSelectableSeats);
   const availability = concert.capacity === null
     ? 'Capacity information unavailable'
     : `${concert.reservedCount} of ${concert.capacity} spots reserved`;
@@ -83,7 +88,7 @@ export default function EventDetailsPage() {
 
   function handleReserveSeats(event) {
     event.preventDefault();
-    reserve({ seats: seatCount });
+    reserve({ seats: clampedSeatCount });
   }
 
   function handlePostComment(event) {
@@ -188,6 +193,13 @@ export default function EventDetailsPage() {
         <div className="event-actions">
           {isOwner ? (
             <>
+              <Link
+                className="accent-button"
+                to={`/events/${concert.id}/edit`}
+                style={{ cursor: 'pointer' }}
+              >
+                Edit show
+              </Link>
               {concert.cancelled ? (
                 <button
                   className="accent-button"
@@ -261,27 +273,39 @@ export default function EventDetailsPage() {
                 <form className="reservation-form" onSubmit={handleReserveSeats} autoComplete="off">
                   <fieldset className="seat-selection">
                     <legend>How many seats?</legend>
-                    <div className="seat-options">
-                      {[1, 2, 3, 4].map((count) => (
-                        <button
-                          className={`seat-option${seatCount === count ? ' selected' : ''}`}
-                          key={count}
-                          type="button"
-                          disabled={remainingSpots !== null && count > Math.min(remainingSpots, 4)}
-                          aria-pressed={seatCount === count}
-                          onClick={() => setSeatCount(count)}
-                          style={{ cursor: remainingSpots !== null && count > Math.min(remainingSpots, 4) ? 'not-allowed' : 'pointer' }}
-                        >
-                          {count}
-                        </button>
-                      ))}
+                    <div className="seat-slider-container">
+                      <div className="seat-slider-header">
+                        <label htmlFor="seat-count-slider" className="muted">Select tickets</label>
+                        <strong className="seat-slider-value">
+                          {clampedSeatCount} {clampedSeatCount === 1 ? 'seat' : 'seats'}
+                        </strong>
+                      </div>
+                      <input
+                        id="seat-count-slider"
+                        className="seat-slider"
+                        type="range"
+                        min={1}
+                        max={maxSelectableSeats}
+                        step={1}
+                        value={clampedSeatCount}
+                        disabled={maxSelectableSeats <= 1 || reservationStatus === 'loading'}
+                        onChange={(event) => setSeatCount(Number(event.target.value))}
+                      />
+                      <div className="seat-slider-bounds">
+                        <span>1</span>
+                        <span>{maxSelectableSeats}</span>
+                      </div>
                     </div>
-                    <p className="seat-availability">{remainingSpots === null ? 'Availability information unavailable' : `${remainingSpots} seats available · max 4 per reservation`}</p>
+                    <p className="seat-availability">
+                      {remainingSpots === null
+                        ? `Max ${maxPerUser} per user`
+                        : `${remainingSpots} ${remainingSpots === 1 ? 'seat' : 'seats'} available · max ${maxPerUser} per user`}
+                    </p>
                   </fieldset>
                   <div className="reservation-actions">
                     <button className="outline-button" type="button" disabled={reservationStatus === 'loading'} onClick={() => setIsReservationOpen(false)} style={{ cursor: 'pointer' }}>Cancel</button>
                     <button className="accent-button" type="submit" disabled={reservationStatus === 'loading'} style={{ cursor: 'pointer' }}>
-                      {reservationStatus === 'loading' ? 'Reserving...' : `Confirm ${seatCount} seat${seatCount === 1 ? '' : 's'}`}
+                      {reservationStatus === 'loading' ? 'Reserving...' : `Confirm ${clampedSeatCount} seat${clampedSeatCount === 1 ? '' : 's'}`}
                     </button>
                   </div>
                 </form>

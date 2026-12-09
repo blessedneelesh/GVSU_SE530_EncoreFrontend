@@ -1,4 +1,5 @@
 import { call, put, takeLatest } from 'redux-saga/effects';
+import { apiClient } from '../../services/api/apiClient';
 import { authApi } from '../../services/auth/auth.api';
 import { AUTH_ACTIONS } from './auth.constants';
 
@@ -51,6 +52,45 @@ function* registerWorker(action) {
   }
 }
 
+function* updateProfileWorker(action) {
+  try {
+    const response = yield call([apiClient, apiClient.patch], '../users/me', action.payload);
+    const updatedUser = response.data;
+    const rawAuth = sessionStorage.getItem('encoreAuth');
+    if (rawAuth) {
+      try {
+        const storedAuth = JSON.parse(rawAuth);
+        sessionStorage.setItem('encoreAuth', JSON.stringify({ ...storedAuth, user: updatedUser }));
+      } catch {
+        // Ignore malformed storage
+      }
+    }
+    yield put({ type: AUTH_ACTIONS.UPDATE_PROFILE_SUCCESS, payload: updatedUser });
+  } catch (error) {
+    yield put({ type: AUTH_ACTIONS.UPDATE_PROFILE_FAILURE, payload: getAuthErrorMessage(error) });
+  }
+}
+
+function* changePasswordWorker(action) {
+  try {
+    yield call([apiClient, apiClient.put], '../users/me/password', action.payload);
+    yield put({ type: AUTH_ACTIONS.CHANGE_PASSWORD_SUCCESS });
+  } catch (error) {
+    yield put({ type: AUTH_ACTIONS.CHANGE_PASSWORD_FAILURE, payload: getAuthErrorMessage(error) });
+  }
+}
+
+function* deleteAccountWorker() {
+  try {
+    yield call([apiClient, apiClient.delete], '../users/me');
+    yield call([sessionStorage, 'removeItem'], 'encoreAuth');
+    yield call([localStorage, 'removeItem'], 'encoreAuth');
+    yield put({ type: AUTH_ACTIONS.DELETE_ACCOUNT_SUCCESS });
+  } catch (error) {
+    yield put({ type: AUTH_ACTIONS.DELETE_ACCOUNT_FAILURE, payload: getAuthErrorMessage(error) });
+  }
+}
+
 function* logoutWorker() {
   yield call([sessionStorage, 'removeItem'], 'encoreAuth');
   yield call([localStorage, 'removeItem'], 'encoreAuth');
@@ -59,5 +99,8 @@ function* logoutWorker() {
 export default function* authSaga() {
   yield takeLatest(AUTH_ACTIONS.LOGIN, loginWorker);
   yield takeLatest(AUTH_ACTIONS.REGISTER, registerWorker);
+  yield takeLatest(AUTH_ACTIONS.UPDATE_PROFILE, updateProfileWorker);
+  yield takeLatest(AUTH_ACTIONS.CHANGE_PASSWORD, changePasswordWorker);
+  yield takeLatest(AUTH_ACTIONS.DELETE_ACCOUNT, deleteAccountWorker);
   yield takeLatest(AUTH_ACTIONS.LOGOUT, logoutWorker);
 }

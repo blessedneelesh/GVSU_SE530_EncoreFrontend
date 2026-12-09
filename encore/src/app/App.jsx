@@ -87,10 +87,38 @@ function AppShell() {
                   <p style={{ margin: 0, fontSize: '13px', fontWeight: 'bold', color: '#f4f1eb' }}>
                     {auth.user?.name || 'Encore User'}
                   </p>
+                  {auth.user?.username && (
+                    <p style={{ margin: '2px 0 0', fontSize: '11px', color: '#ffad00' }}>
+                      @{auth.user.username}
+                    </p>
+                  )}
                   <p style={{ margin: '2px 0 0', fontSize: '11px', color: '#918da9' }}>
                     {auth.user?.email}
                   </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    navigate('/profile/edit');
+                  }}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    border: '0',
+                    borderRadius: '8px',
+                    background: 'transparent',
+                    color: '#f4f1eb',
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                    fontWeight: '600',
+                    fontSize: '13px',
+                  }}
+                  onMouseEnter={(e) => (e.target.style.background = '#29283f')}
+                  onMouseLeave={(e) => (e.target.style.background = 'transparent')}
+                >
+                  Edit Profile
+                </button>
                 <button
                   type="button"
                   onClick={() => {

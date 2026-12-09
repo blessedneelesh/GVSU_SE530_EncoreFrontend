@@ -13,10 +13,14 @@ export default function ReservationsPage() {
     const capacity = Number(reservation.capacity);
     const reservedCount = Number(reservation.reservedCount);
     if (!Number.isFinite(capacity) || capacity <= 0 || !Number.isFinite(reservedCount)) {
-      return { label: 'Limited', percentage: 38 };
+      return { label: 'Seats remaining unavailable', percentage: 0 };
     }
+    const remainingSeats = Math.max(capacity - reservedCount, 0);
     const percentage = Math.min(Math.round((reservedCount / capacity) * 100), 100);
-    return { label: percentage >= 80 ? 'Almost Full' : 'Limited', percentage };
+    return {
+      label: `${remainingSeats} ${remainingSeats === 1 ? 'seat' : 'seats'} remaining`,
+      percentage,
+    };
   };
 
   useEffect(() => {
@@ -69,7 +73,9 @@ export default function ReservationsPage() {
                         <p className="collection-card-eyebrow">{reservation.genre}</p>
                         <h2>{reservation.title}</h2>
                       </div>
-                      <span className="reservation-status">{reservation.cancelled ? 'Cancelled' : 'Reserved'}</span>
+                      <span className={`reservation-status${reservation.cancelled ? ' cancelled' : ''}`}>
+                        {reservation.cancelled ? 'Cancelled' : 'Reserved'}
+                      </span>
                     </div>
                     <p className="muted">{reservation.date ?? 'Date to be announced'} · {reservation.location || reservation.venue || 'Location to be announced'}</p>
                     <div className="reservation-row-bottom">

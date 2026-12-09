@@ -21,7 +21,8 @@ export const MOOD_THEMES = {
 
 export function mapConcert(concert) {
   const source = concert?.data ?? concert;
-  const rawDateStr = source.date ? String(source.date).split('T')[0] : null;
+  const rawDateStr = source.rawDate || (source.date && /^\d{4}-\d{2}-\d{2}/.test(String(source.date)) ? String(source.date).split('T')[0] : null);
+  const rawTimeStr = source.rawTime || (source.time ? String(source.time).slice(0, 5) : '');
   const date = rawDateStr ? new Date(`${rawDateStr}T${source.time || '00:00:00'}`) : null;
   const mood = source.mood || 'Happy';
 
@@ -34,13 +35,18 @@ export function mapConcert(concert) {
     genre: source.genre ?? source.category ?? 'Live music',
     mood,
     moodTheme: MOOD_THEMES[mood] || MOOD_THEMES.Happy,
+    rawDate: rawDateStr ?? '',
+    rawTime: rawTimeStr,
     date: date && !Number.isNaN(date.getTime())
       ? new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(date)
       : source.date ?? source.startDate ?? 'Date to be announced',
-    location: source.location ?? ([source.venue, source.city, source.state].filter(Boolean).join(', ') || 'Location to be announced'),
+    location: ([source.venue, source.city, source.state].filter(Boolean).join(', ') || source.location || 'Location to be announced'),
     description: source.description ?? 'No description is available for this concert.',
     imageUrl: source.imageUrl ?? source.image_url ?? '',
     capacity: Number.isFinite(source.capacity) ? source.capacity : null,
+    maxSeatsPerUser: Number.isFinite(source.maxSeatsPerUser)
+      ? source.maxSeatsPerUser
+      : (Number.isFinite(source.max_seats_per_user) ? source.max_seats_per_user : 4),
     reservedCount: Number.isFinite(source.reservedCount) ? source.reservedCount : (Number.isFinite(source.reserved_count) ? source.reserved_count : 0),
     cancelled: Boolean(source.cancelled),
     comments: Array.isArray(source.comments) ? source.comments : [],

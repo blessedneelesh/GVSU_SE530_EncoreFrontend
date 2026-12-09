@@ -61,7 +61,10 @@ export default function OrganizerPage() {
                           <span style={{ width: `${availability.percentage}%` }} />
                         </div>
                       </div>
-                      <Link className="outline-button" to={`/events/${concert.id}`}>Manage show</Link>
+                      <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                        <Link className="outline-button" to={`/events/${concert.id}/edit`}>Edit show</Link>
+                        <Link className="outline-button" to={`/events/${concert.id}`}>Manage show</Link>
+                      </div>
                     </div>
                   </div>
                 </article>

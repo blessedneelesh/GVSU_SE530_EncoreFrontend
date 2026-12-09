@@ -10,9 +10,12 @@ import {
   loadConcertLocationWeather,
   loadMyReservations,
   reserveConcert,
+  resetCreateConcert,
   resetReservation,
+  resetUpdateConcert,
   setConcertGenre,
   setConcertSearch,
+  updateConcert,
 } from '../redux/concerts/concerts.actions';
 import {
   selectConcertDetailError,
@@ -29,6 +32,9 @@ import {
   selectCreateStatus,
   selectCreateError,
   selectCreatedConcert,
+  selectUpdateStatus,
+  selectUpdateError,
+  selectUpdatedConcert,
   selectCommentStatus,
   selectCommentError,
   selectCommentsStatus,
@@ -61,6 +67,9 @@ export function useConcerts(concertId) {
   const createStatus = useAppSelector(selectCreateStatus);
   const createError = useAppSelector(selectCreateError);
   const createdConcert = useAppSelector(selectCreatedConcert);
+  const updateStatus = useAppSelector(selectUpdateStatus);
+  const updateError = useAppSelector(selectUpdateError);
+  const updatedConcert = useAppSelector(selectUpdatedConcert);
   const commentStatus = useAppSelector(selectCommentStatus);
   const commentError = useAppSelector(selectCommentError);
   const commentsStatus = useAppSelector(selectCommentsStatus);
@@ -101,6 +110,9 @@ export function useConcerts(concertId) {
     createStatus,
     createError,
     createdConcert,
+    updateStatus,
+    updateError,
+    updatedConcert,
     commentStatus,
     commentError,
     commentsStatus,
@@ -129,6 +141,9 @@ export function useConcerts(concertId) {
     reserve: (reservationDetails) => dispatch(reserveConcert(concertId, reservationDetails)),
     resetReservation: () => dispatch(resetReservation()),
     create: (concert) => dispatch(createConcert(concert)),
+    resetCreate: useCallback(() => dispatch(resetCreateConcert()), [dispatch]),
+    update: (id, concert) => dispatch(updateConcert(id ?? concertId, concert)),
+    resetUpdate: useCallback(() => dispatch(resetUpdateConcert()), [dispatch]),
     comment: (value) => dispatch(createComment(concertId, value)),
     loadReservations,
   };

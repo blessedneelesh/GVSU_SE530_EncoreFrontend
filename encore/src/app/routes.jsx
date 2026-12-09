@@ -9,6 +9,7 @@ import OrganizerPage from '../pages/OrganizerPage/OrganizerPage';
 import SignupPage from '../pages/SignupPage/SignupPage';
 import PostShowPage from '../pages/PostShowPage/PostShowPage';
 import ReservationsPage from '../pages/ReservationsPage/ReservationsPage';
+import EditProfilePage from '../pages/EditProfilePage/EditProfilePage';
 
 export default function AppRoutes() {
   return (
@@ -20,9 +21,12 @@ export default function AppRoutes() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/discover" element={<DiscoverPage />} />
           <Route path="/events/:eventId" element={<EventDetailsPage />} />
+          <Route path="/events/:eventId/edit" element={<PostShowPage />} />
           <Route path="/organizer" element={<OrganizerPage />} />
           <Route path="/reservations" element={<ReservationsPage />} />
           <Route path="/post-show" element={<PostShowPage />} />
+          <Route path="/post-show/:eventId" element={<PostShowPage />} />
+          <Route path="/profile/edit" element={<EditProfilePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

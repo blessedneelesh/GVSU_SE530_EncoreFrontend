@@ -44,6 +44,16 @@ function* createConcertWorker(action) {
   }
 }
 
+function* updateConcertWorker(action) {
+  try {
+    const { concertId, concert } = action.payload;
+    const response = yield call(concertsApi.updateConcert, concertId, concert);
+    yield put({ type: CONCERT_ACTIONS.UPDATE_SUCCESS, payload: mapConcert(response) });
+  } catch (error) {
+    yield put({ type: CONCERT_ACTIONS.UPDATE_FAILURE, payload: getConcertErrorMessage(error) });
+  }
+}
+
 function* createCommentWorker(action) {
   try {
     const { concertId, comment } = action.payload;
@@ -137,6 +147,7 @@ export default function* concertsSaga() {
   yield takeLatest(CONCERT_ACTIONS.LOAD_ONE, loadConcertWorker);
   yield takeLatest(CONCERT_ACTIONS.RESERVE, reserveConcertWorker);
   yield takeLatest(CONCERT_ACTIONS.CREATE, createConcertWorker);
+  yield takeLatest(CONCERT_ACTIONS.UPDATE, updateConcertWorker);
   yield takeLatest(CONCERT_ACTIONS.COMMENT, createCommentWorker);
   yield takeLatest(CONCERT_ACTIONS.LOAD_COMMENTS, loadCommentsWorker);
   yield takeLatest(CONCERT_ACTIONS.LOAD_RESERVATIONS, loadReservationsWorker);

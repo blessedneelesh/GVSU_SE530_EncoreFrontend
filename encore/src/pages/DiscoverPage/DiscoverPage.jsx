@@ -5,6 +5,7 @@ import { useConcerts } from '../../hooks/useConcerts';
 export default function DiscoverPage() {
   const [query, setQuery] = useState('');
   const [selectedMood, setSelectedMood] = useState('All');
+  const [hideCancelled, setHideCancelled] = useState(false);
   const { concerts, genre, listStatus, listError, setGenre, setSearch, retry } = useConcerts();
   
   const concertTypes = useMemo(() => ['All', ...new Set(concerts.map((concert) => concert.genre).filter(Boolean))], [concerts]);
@@ -19,12 +20,13 @@ export default function DiscoverPage() {
     return concerts.filter((concert) => {
       const matchesGenre = genre === 'All' || concert.genre === genre;
       const matchesMood = selectedMood === 'All' || concert.mood === selectedMood;
+      const matchesCancelled = !hideCancelled || !concert.cancelled;
       const matchesSearch =
         !query.trim() ||
         `${concert.title} ${concert.genre} ${concert.location}`.toLowerCase().includes(query.trim().toLowerCase());
-      return matchesGenre && matchesMood && matchesSearch;
+      return matchesGenre && matchesMood && matchesCancelled && matchesSearch;
     });
-  }, [concerts, genre, selectedMood, query]);
+  }, [concerts, genre, selectedMood, hideCancelled, query]);
 
   return (
     <div className="encore-page">
@@ -58,6 +60,14 @@ export default function DiscoverPage() {
             </button>
           ))}
         </div>
+        <label className="cancelled-filter-toggle">
+          <input
+            type="checkbox"
+            checked={hideCancelled}
+            onChange={(event) => setHideCancelled(event.target.checked)}
+          />
+          <span>Filter out cancelled shows</span>
+        </label>
       </div>
 
       {(listStatus === 'idle' || listStatus === 'loading') && (
@@ -90,7 +100,7 @@ export default function DiscoverPage() {
             </div>
             {filtered.length === 0 ? (
               <div className="state-panel" style={{ padding: '24px 0' }}>
-                <p>No concerts match the selected genre and mood.</p>
+                <p>No concerts match the selected filters.</p>
               </div>
             ) : (
               <div className="event-grid">
